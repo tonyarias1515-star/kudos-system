@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="grid">
+  <section class="card">
+    <h2>Give kudos</h2>
+    <form method="post" action="{{ url_for('views.submit_kudos') }}" id="kudos-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label for="recipient_id">Colleague</label>
+      <select id="recipient_id" name="recipient_id" required>
+        <option value="" disabled selected>Choose a colleague…</option>
+        {% for c in colleagues %}
+          <option value="{{ c.id }}">{{ c.display_name }}</option>
+        {% endfor %}
+      </select>
+      <label for="message">Message</label>
+      <textarea id="message" name="message" rows="4" maxlength="{{ max_len }}" required
+                placeholder="Thanks for…"></textarea>
+      <div class="counter"><span id="count">0</span>/{{ max_len }}</div>
+      <button type="submit">Send kudos</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Recent kudos</h2>
+    {% if feed.items %}
+      <ul class="feed">
+        {% for k in feed.items %}
+          <li class="kudos">
+            <div class="meta"><strong>{{ k.sender }}</strong> → <strong>{{ k.recipient }}</strong>
+              <time datetime="{{ k.created_at }}">{{ k.created_at }} UTC</time></div>
+            <p>{{ k.message }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+      <nav class="pager">
+        {% if feed.page > 1 %}<a href="?page={{ feed.page - 1 }}">← Newer</a>{% endif %}
+        {% if feed.has_next %}<a href="?page={{ feed.page + 1 }}">Older →</a>{% endif %}
+      </nav>
+    {% else %}
+      <p class="empty">No kudos yet. Be the first to say thanks!</p>
+    {% endif %}
+  </section>
+</div>
+<script>
+  const msg = document.getElementById('message'), count = document.getElementById('count');
+  msg.addEventListener('input', () => { count.textContent = msg.value.length; });
+</script>
+{% endblock %}

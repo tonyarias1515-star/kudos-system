@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Moderation{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>Moderation</h1>
+  <p class="hint">Hidden kudos disappear from the public feed but can be restored. Deleting is permanent (the action is still recorded in the log).</p>
+  {% if feed.items %}
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>From → To</th><th>Message</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+    {% for k in feed.items %}
+      <tr class="{{ '' if k.is_visible else 'hidden-row' }}">
+        <td>{{ k.sender }} → {{ k.recipient }}<br><small>{{ k.created_at }}</small></td>
+        <td>{{ k.message }}</td>
+        <td>
+          {% if k.is_visible %}Visible{% else %}Hidden<br><small>by {{ k.moderator }}: {{ k.moderation_reason }}</small>{% endif %}
+        </td>
+        <td class="actions">
+          {% if k.is_visible %}
+          <form method="post" action="{{ url_for('admin.hide', kudos_id=k.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input name="reason" placeholder="Reason" required maxlength="500">
+            <button>Hide</button>
+          </form>
+          {% else %}
+          <form method="post" action="{{ url_for('admin.unhide', kudos_id=k.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button>Restore</button>
+          </form>
+          {% endif %}
+          <form method="post" action="{{ url_for('admin.delete', kudos_id=k.id) }}"
+                onsubmit="return confirm('Delete this kudos permanently?');">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <nav class="pager">
+    {% if feed.page > 1 %}<a href="?page={{ feed.page - 1 }}">← Newer</a>{% endif %}
+    {% if feed.has_next %}<a href="?page={{ feed.page + 1 }}">Older →</a>{% endif %}
+  </nav>
+  {% else %}
+    <p class="empty">Nothing to moderate.</p>
+  {% endif %}
+</section>
+
+<section class="card">
+  <h2>Moderation log</h2>
+  {% if log %}
+  <ul class="log">
+    {% for e in log %}
+      <li><strong>{{ e.admin }}</strong> {{ e.action }} kudos #{{ e.kudos_id }}
+        {% if e.reason %}— “{{ e.reason }}”{% endif %} <small>{{ e.created_at }}</small></li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="empty">No moderation actions yet.</p>{% endif %}
+</section>
+{% endblock %}
